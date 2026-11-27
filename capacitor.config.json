@@ -1,0 +1,11 @@
+{
+  "appId": "com.ennvoer.game",
+  "appName": "ENNVO ER",
+  "webDir": "public",
+  "android": {
+    "backgroundColor": "#0b0f18",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ENNVO ER</string>
+    <string name="title_activity_main">ENNVO ER</string>
+    <string name="package_name">com.ennvoer.game</string>
+    <string name="custom_url_scheme">com.ennvoer.game</string>
+</resources>

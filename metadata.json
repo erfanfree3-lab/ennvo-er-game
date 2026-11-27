@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix Remix Ennvo ER",
+  "description": "Dieciséis androides. Un anillo que se cierra. Solo uno queda en pie. Juego 3D Battle Royale.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

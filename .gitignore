@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.next-dev/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+.playwright-cli/
+tmp/
+.aistudio/
+android/app/src/main/assets/public/
+android/app/build/
+android/.gradle/
+android/build/

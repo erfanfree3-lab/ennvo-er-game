@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ENNVO ER</title>
+<meta name="description" content="Sixteen tactical operators. One shrinking ring. Squad up and claim Booyah in ENNVO ER.">
+<meta property="og:title" content="ENNVO ER">
+<meta property="og:description" content="Sixteen tactical operators. One shrinking ring. Squad up and claim Booyah in ENNVO ER.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0f18">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body data-state="loading">
+
+<!-- Free Fire Lobby Animated Video Backdrop (paused automatically in modals/matches) -->
+<div id="lobby-bg" aria-hidden="true">
+  <video id="lobby-bg-video" src="./assets/aistudio/Birds_flying_in_game_background_9a957bf6_1033fee7.mp4" poster="./assets/aistudio/free-fire-battlegrounds-20497-1_6efbe62e.jpg" autoplay loop muted playsinline preload="auto"></video>
+  <div id="lobby-bg-scrim"></div>
+</div>
+
+<!-- Single Shared 3D WebGL Canvas (Lobby + Profile + Store + Luck Royale + Character 3D Previews) -->
+<canvas id="game"></canvas>
+
+<!-- Fast Asset Preloader Screen -->
+<div id="preloader" role="status" aria-live="polite">
+  <img class="pre-backdrop" src="./assets/aistudio/free-fire-battlegrounds-20497-1_6efbe62e.jpg" alt="Battleground" referrerPolicy="no-referrer">
+  <div class="pre-scrim"></div>
+  <div class="pre-card">
+    <div class="pre-title">ENNVO <span class="pre-accent">ER</span></div>
+    <div class="pre-bar"><i id="pre-fill"></i></div>
+    <div class="pre-meta">
+      <span id="pre-status">Loading assets</span>
+      <span id="pre-pct" class="tabular">0%</span>
+    </div>
+  </div>
+</div>
+
+<!-- In-Match Free Fire HUD -->
+<div id="hud" class="hidden">
+  <div id="vignette"></div>
+  <div id="zonewarn">OUTSIDE SAFE ZONE</div>
+
+  <!-- Scope Overlay (2X / 1.5X Toggle) -->
+  <div id="scope-overlay" aria-hidden="true">
+    <div class="scope-vignette"></div>
+    <svg class="scope-svg" viewBox="0 0 600 600">
+      <defs>
+        <radialGradient id="scopeLensGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="68%" stop-color="rgba(0,0,0,0)" />
+          <stop offset="96%" stop-color="rgba(18,22,30,0.45)" />
+          <stop offset="100%" stop-color="rgba(5,8,14,0.92)" />
+        </radialGradient>
+      </defs>
+      <circle cx="300" cy="300" r="245" fill="url(#scopeLensGlow)" />
+      <circle cx="300" cy="300" r="256" fill="none" stroke="#181c24" stroke-width="26" />
+      <circle cx="300" cy="300" r="244" fill="none" stroke="#c86b3a" stroke-width="2" opacity="0.7" />
+      <circle cx="300" cy="300" r="268" fill="none" stroke="#303846" stroke-width="3" />
+      <line x1="125" y1="300" x2="262" y2="300" stroke="rgba(18,22,28,0.85)" stroke-width="2.5" />
+      <line x1="338" y1="300" x2="475" y2="300" stroke="rgba(18,22,28,0.85)" stroke-width="2.5" />
+      <line x1="300" y1="322" x2="300" y2="510" stroke="rgba(18,22,28,0.9)" stroke-width="2.6" />
+      <g stroke="rgba(22,28,36,0.85)" stroke-width="2">
+        <line x1="170" y1="295" x2="170" y2="305" />
+        <line x1="200" y1="294" x2="200" y2="306" />
+        <line x1="230" y1="295" x2="230" y2="305" />
+        <line x1="370" y1="295" x2="370" y2="305" />
+        <line x1="400" y1="294" x2="400" y2="306" />
+        <line x1="430" y1="295" x2="430" y2="305" />
+        <line x1="295" y1="352" x2="305" y2="352" />
+        <line x1="294" y1="382" x2="306" y2="382" />
+        <line x1="295" y1="412" x2="305" y2="412" />
+      </g>
+      <g class="scope-reticle-center">
+        <path d="M291 304 L300 293 L309 304" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M294 316 L300 309 L306 316" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="300" cy="300" r="2.2" />
+      </g>
+    </svg>
+    <div id="scope-badge" class="scope-badge">2X</div>
+  </div>
+
+  <!-- Top-left: Minimap + HUD Edit / Pause -->
+  <div id="topleft">
+    <div id="map-wrap">
+      <canvas id="minimap" width="160" height="160"></canvas>
+      <div id="map-label">00:00</div>
+    </div>
+    <div id="top-actions">
+      <button id="hudeditbtn" class="hud-btn mini-btn" type="button" title="Customize HUD" aria-label="Customize HUD">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M19.4 13a7.9 7.9 0 0 0 .1-1 7.9 7.9 0 0 0-.1-1l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.9 7.9 0 0 0-.1 1c0 .3 0 .7.1 1l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5a.5.5 0 0 0 .6.2l2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6a.5.5 0 0 0 .5.4h4a.5.5 0 0 0 .5-.4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1a.5.5 0 0 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/>
+        </svg>
+      </button>
+      <button id="pausebtn" class="hud-btn mini-btn" type="button" title="Pause" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/>
+          <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Top-center: Compass + Safe Zone + CS Rank Scoreboard -->
+  <div id="topcenter">
+    <div id="compass">
+      <div id="compass-track"></div>
+      <div class="compass-pin">▼</div>
+    </div>
+    <div id="zoneinfo"><span id="zonelabel">Safe Zone in</span> <b id="zonetime">0:00</b></div>
+    <div id="cs-board" class="hidden">
+      <div class="cs-team blue"><span>BLUE</span><b id="cs-blue-score">0</b><em id="cs-blue-alive">4</em></div>
+      <div class="cs-mid">
+        <span id="cs-round-label">R1 · BUY</span>
+        <b id="cs-timer" class="tabular">0:10</b>
+      </div>
+      <div class="cs-team red"><em id="cs-red-alive">4</em><b id="cs-red-score">0</b><span>RED</span></div>
+      <button id="cs-store-btn" class="hud-btn cs-store-pill" type="button" title="Weapon Store (B)">
+        <span>STORE</span><b id="cs-cash">$800</b>
+      </button>
+    </div>
+    <div id="training-bar" class="hidden" aria-label="Training Ground Controls">
+      <span class="train-badge">TRAINING · ∞ GLOO</span>
+      <button id="train-reset-bots" class="hud-btn train-act-btn" type="button">RESET BOTS</button>
+      <button id="train-clear-gloo" class="hud-btn train-act-btn" type="button">CLEAR GLOO</button>
+    </div>
+  </div>
+
+  <!-- CS Rank Round Banner & Weapon Store Drawer -->
+  <div id="round-banner" class="hidden" aria-live="polite"><span id="round-banner-text">ROUND 1</span></div>
+
+  <aside id="cs-shop" class="hidden" aria-label="CS Rank Weapon Store">
+    <div class="cs-shop-head">
+      <div class="cs-shop-title-wrap">
+        <span class="cs-shop-kicker">CLASH SQUAD · RED BOX ARMORY</span>
+        <strong>WEAPON &amp; GEAR STORE</strong>
+      </div>
+      <div class="cs-shop-head-right">
+        <span id="cs-shop-timer" class="cs-shop-timer-pill tabular">RED BOX DROPS IN 0:10</span>
+        <div class="cs-shop-cash-pill">
+          <small>CASH</small>
+          <b id="cs-shop-cash" class="tabular">$800</b>
+        </div>
+        <button id="cs-shop-close" class="hud-btn cs-shop-close" type="button">CLOSE (B)</button>
+      </div>
+    </div>
+    <div id="cs-shop-grid" class="cs-shop-grid"></div>
+    <div class="cs-shop-foot">
+      <span>Mouse stays free inside Red Box · Press <b>B</b> to toggle store or click arena to lock aim</span>
+    </div>
+  </aside>
+
+  <!-- Free Fire Kill Banner -->
+  <div id="kill-banner" class="hidden" aria-live="polite">
+    <div id="kb-badge">
+      <svg id="kb-head-svg" class="kb-svg hidden" viewBox="0 0 112 92" aria-hidden="true">
+        <defs>
+          <linearGradient id="kbRedGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff5e5e"/>
+            <stop offset="55%" stop-color="#ff1f38"/>
+            <stop offset="100%" stop-color="#8b091c"/>
+          </linearGradient>
+        </defs>
+        <path d="M10 38 L32 30 L24 14 L46 24 L56 6 L66 24 L88 14 L80 30 L102 38 L82 52 L92 72 L68 65 L56 84 L44 65 L20 72 L30 52 Z" fill="url(#kbRedGrad)" stroke="#1b070c" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M6 46 L28 40 M106 46 L84 40 M18 60 L34 54 M94 60 L78 54" stroke="#ffd27a" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M35 46 C35 28 45 20 56 20 C67 20 77 29 77 45 L72 52 L64 52 L60 62 L48 62 L44 52 L39 52 Z" fill="#fff6eb" stroke="#18090e" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M56 20 L49 36 L61 42 L53 60" fill="none" stroke="#ff1f38" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M41 41 L50 44 M71 41 L62 44" stroke="#18090e" stroke-width="3.4" stroke-linecap="round"/>
+        <circle cx="46" cy="46" r="3" fill="#18090e"/>
+        <circle cx="66" cy="46" r="3" fill="#18090e"/>
+      </svg>
+      <svg id="kb-body-svg" class="kb-svg hidden" viewBox="0 0 112 92" aria-hidden="true">
+        <defs>
+          <linearGradient id="kbGoldGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffe180"/>
+            <stop offset="60%" stop-color="#ff9d2e"/>
+            <stop offset="100%" stop-color="#9e4308"/>
+          </linearGradient>
+        </defs>
+        <path d="M16 44 L36 30 L28 16 L50 26 L56 10 L62 26 L84 16 L76 30 L96 44 L78 56 L84 74 L56 66 L28 74 L34 56 Z" fill="url(#kbGoldGrad)" stroke="#1d1106" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M22 22 L90 70 M90 22 L22 70" stroke="#221307" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M24 23 L88 69 M88 23 L24 69" stroke="#f7f2ea" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="56" cy="44" r="15" fill="#fff6eb" stroke="#1d1106" stroke-width="3"/>
+        <circle cx="50.5" cy="42.5" r="3" fill="#1d1106"/>
+        <circle cx="61.5" cy="42.5" r="3" fill="#1d1106"/>
+        <path d="M49 52 H63" stroke="#1d1106" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div id="kb-text">
+      <strong id="kb-title">HEADSHOT</strong>
+      <span id="kb-sub">ELIMINATED</span>
+    </div>
+  </div>
+
+  <!-- Top-right: ALIVE|KILL + Weapon Box -->
+  <div id="topright">
+    <div class="ff-counters">
+      <div class="stat alive-pill"><span>ALIVE</span><b id="alive">16</b></div>
+      <div class="stat kill-pill"><span>KILL</span><b id="kills">0</b></div>
+    </div>
+
+    <div id="weapon-box">
+      <button id="wp-main" class="hud-btn wp-main" type="button" title="Reload (R)">
+        <div class="wp-ammo">
+          <div id="ammo"><b id="ammomag">30</b><span id="ammores">/ 150</span></div>
+          <div id="weaponname">XM8 Level Max</div>
+        </div>
+        <div id="wp-main-icon" class="wp-icon"></div>
+      </button>
+      <div id="slots" class="wp-slots"></div>
+    </div>
+  </div>
+  <div id="feed"></div>
+
+  <!-- Crosshair -->
+  <div id="crosshair">
+    <svg class="ff-reticle" viewBox="0 0 64 64" aria-hidden="true">
+      <path class="arc a-tl" d="M 15 26 A 17 17 0 0 1 26 15" />
+      <path class="arc a-tr" d="M 38 15 A 17 17 0 0 1 49 26" />
+      <path class="arc a-br" d="M 49 38 A 17 17 0 0 1 38 49" />
+      <path class="arc a-bl" d="M 26 49 A 17 17 0 0 1 15 38" />
+      <circle class="lock-ring" cx="32" cy="32" r="23" />
+      <circle class="center-dot" cx="32" cy="32" r="2.4" />
+    </svg>
+    <div id="hitmarker"></div>
+    <div id="reloadbar"><i></i></div>
+  </div>
+
+  <div id="dmgdir"></div>
+  <div id="prompt"></div>
+  <div id="toast"></div>
+
+  <!-- Free Fire Bottom-Center Vitals -->
+  <div id="vitals" class="hud-custom-item" data-hud-item="vitals" data-label="HP / EP">
+    <div class="vitals-row">
+      <div class="vest-badge" title="Vest Armor">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 3h10l3 5-2 2v11H6V10L4 8l3-5zm2 3l-1.5 2.5L9 10v9h6v-9l1.5-1.5L15 6H9z"/></svg>
+        <span id="shieldnum">50</span>
+      </div>
+      <div class="vitals-bars">
+        <div class="bar ep"><i id="epfill"></i><span id="epnum">EP 200/200</span></div>
+        <div class="bar health"><i id="healthfill"></i><span id="healthnum">HP 200/200</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="buildbar" class="hidden">
+    <div class="piece" data-type="wall"><kbd>Q</kbd><span>Wall</span></div>
+    <div class="piece" data-type="ramp"><kbd>F</kbd><span>Ramp</span></div>
+    <div class="piece" data-type="floor"><kbd>Z</kbd><span>Floor</span></div>
+    <div id="mats"><b id="matsnum">150</b><span>PLATES</span></div>
+  </div>
+
+  <!-- Customizable Mobile/PC Controls -->
+  <div id="hud-controls">
+    <button id="runbtn" class="hud-btn hud-custom-item circle-btn img-btn" data-hud-item="run" data-label="Turbo Run" type="button" title="Turbo Run (T / Shift)">
+      <img class="hud-ico-img" src="./assets/ui/btn_run.png" alt="" aria-hidden="true">
+      <span class="run-badge">T</span>
+    </button>
+
+    <button id="leftfirebtn" class="hud-btn hud-custom-item circle-btn img-btn" data-hud-item="leftfire" data-label="Left Fire" type="button" title="Left Fire">
+      <img class="hud-ico-img" src="./assets/ui/btn_fire.png" alt="" aria-hidden="true">
+    </button>
+
+    <div id="joystick" class="hud-btn hud-custom-item joystick" data-hud-item="joystick" data-label="Joystick" role="application" aria-label="Movement Joystick">
+      <div class="joy-arrows">▲</div>
+      <div id="joythumb" class="joy-thumb"></div>
+    </div>
+
+    <button id="scopebtn" class="hud-btn hud-custom-item circle-btn img-btn scope-btn" data-hud-item="scope" data-label="Scope" type="button" title="Toggle Scope (Right Click)">
+      <img class="hud-ico-img" src="./assets/ui/btn_scope.png" alt="" aria-hidden="true">
+      <span id="scopebtnlabel">2X</span>
+    </button>
+
+    <button id="firebtn" class="hud-btn hud-custom-item fire-btn" data-hud-item="fire" data-label="Fire / Drag" type="button" title="Fire (Drag up/down/left/right)">
+      <span class="fire-pad-ring" aria-hidden="true"></span>
+      <span id="firethumb" class="fire-thumb" aria-hidden="true">
+        <img class="hud-ico-img" src="./assets/ui/btn_fire.png" alt="" aria-hidden="true">
+      </span>
+      <span class="fire-hint">▲ HEAD</span>
+    </button>
+
+    <button id="jumpbtn" class="hud-btn hud-custom-item circle-btn img-btn" data-hud-item="jump" data-label="Jump" type="button" title="Jump (Space)">
+      <img class="hud-ico-img ico-jump" src="./assets/ui/btn_jump.png" alt="" aria-hidden="true">
+      <img class="hud-ico-img ico-vault" src="./assets/ui/btn_vault.png" alt="" aria-hidden="true">
+      <span class="jump-vault-tag">VAULT</span>
+    </button>
+
+    <button id="crouchbtn" class="hud-btn hud-custom-item circle-btn img-btn" data-hud-item="crouch" data-label="Crouch" type="button" title="Crouch / Slide (C)">
+      <img class="hud-ico-img" src="./assets/ui/btn_crouch.png" alt="" aria-hidden="true">
+    </button>
+
+    <button id="gloobtn" class="hud-btn hud-custom-item gloo-btn img-btn" data-hud-item="gloo" data-label="Gloo Wall" type="button" title="Gloo Wall (G)">
+      <img class="hud-ico-img" src="./assets/ui/btn_gloo.png" alt="" aria-hidden="true">
+      <span id="gloocount" class="gloo-count">∞</span>
+    </button>
+
+    <button id="reloadbtn" class="hud-btn hud-custom-item circle-btn img-btn" data-hud-item="reload" data-label="Reload" type="button" title="Reload (R)">
+      <img class="hud-ico-img" src="./assets/ui/btn_reload.png" alt="" aria-hidden="true">
+    </button>
+  </div>
+
+  <div id="hud-editor-bar" class="hidden">
+    <span>CUSTOMIZE HUD · Drag buttons</span>
+    <div class="editor-btns">
+      <button id="hudsavebtn" class="hud-btn ed-btn save" type="button">Save</button>
+      <button id="hudresetbtn" class="hud-btn ed-btn reset" type="button">Reset</button>
+      <button id="hudcancelbtn" class="hud-btn ed-btn cancel" type="button">Exit</button>
+    </div>
+  </div>
+
+  <div id="floaters"></div>
+  <div id="keys"></div>
+</div>
+
+<!-- Free Fire Tactical Lobby: ENNVO ER -->
+<div id="menu" class="overlay lobby">
+  <!-- Top-Left: Profile Box + Coins / Diamonds / Badge -->
+  <div class="lb-top-left">
+    <div class="lb-header-bar">
+      <button id="profilebtn" class="lb-profile-box" type="button" title="Open Player Profile">
+        <div class="lb-avatar">
+          <img id="lb-prof-img" src="./assets/ui/char_kelly.jpg" alt="Profile Avatar" referrerPolicy="no-referrer">
+          <span id="lb-prof-lvl" class="lb-lvl-tag tabular">63</span>
+        </div>
+        <div class="lb-prof-info">
+          <strong id="lb-prof-name">SAKIB_PRO</strong>
+          <span id="lb-prof-guild">BRO_WORLD!!</span>
+        </div>
+        <div class="lb-rank-crest" title="Heroic Rank">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M12 2l6.5 3.2V11c0 4.8-2.8 8.9-6.5 11-3.7-2.1-6.5-6.2-6.5-11V5.2L12 2zm0 4.3L8.8 8v3.1c0 2.7 1.4 5.2 3.2 6.6 1.8-1.4 3.2-3.9 3.2-6.6V8L12 6.3z"/>
+          </svg>
+        </div>
+      </button>
+
+      <div class="lb-currency-strip" aria-label="Currencies">
+        <button class="lb-curr-item" data-modal="store" type="button" title="Gold Coins">
+          <span class="lb-curr-icon gold" aria-hidden="true">F</span>
+          <b id="lb-top-gold" class="tabular">13,460</b>
+        </button>
+        <i class="lb-curr-sep" aria-hidden="true"></i>
+        <button class="lb-curr-item" data-modal="store" type="button" title="Diamonds">
+          <svg class="lb-curr-svg dia" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#38bdf8" d="M6 3h12l4 6-10 12L2 9l4-6z"/>
+            <path fill="#bae6fd" opacity="0.55" d="M8.5 3h7L18 9l-6 12L6 9l2.5-6z"/>
+          </svg>
+          <b id="lb-top-dia" class="tabular">250</b>
+          <span class="lb-curr-plus" aria-hidden="true">+</span>
+        </button>
+        <i class="lb-curr-sep" aria-hidden="true"></i>
+        <button id="yearbadgebtn" class="lb-year-badge" data-modal="pass" type="button" title="Booyah Pass">
+          <span id="lb-year-text" class="lb-hex-badge">5Y</span>
+          <span id="lb-top-tickets" class="lb-ticket-mini tabular">3</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="lb-team-bar" class="lb-team-bar hidden">
+      <button id="lb-team-flag" class="lb-team-flag" type="button" title="Expand Friends">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M5 3v18h2v-7h10l-2.5-4L17 6H7V3H5z"/>
+        </svg>
+        <span>TEAM</span>
+      </button>
+      <span id="lb-team-status" class="lb-team-status tabular">SOLO 1/1</span>
+      <div id="lb-squad-chips" class="lb-squad-chips"></div>
+    </div>
+  </div>
+
+  <!-- Top-Right: Brand Wordmark + Guild, Add Friend, Mail, Settings -->
+  <div class="lb-top-right-wrap">
+    <div class="lb-brand-mark" aria-hidden="true">
+      <span class="lb-brand-main">ENNVO</span><span class="lb-brand-slash">/</span><span class="lb-brand-accent">ER</span>
+    </div>
+    <div class="lb-top-icons">
+      <button id="guildbtn" class="lb-top-icon-btn" data-modal="guild" type="button" title="Guild" aria-label="Guild">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M12 2L4 5.2v6.1c0 5.1 3.4 9.5 8 10.7 4.6-1.2 8-5.6 8-10.7V5.2L12 2zm0 4l4 1.6v3.7c0 3-1.7 5.7-4 6.8-2.3-1.1-4-3.8-4-6.8V7.6L12 6z"/>
+        </svg>
+      </button>
+      <button id="addfriendbtn" class="lb-top-icon-btn" data-modal="addfriend" type="button" title="Add Friend" aria-label="Add Friend">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M15 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-8 0H5V9H3v3H0v2h3v3h2v-3h2v-2zm8 2c-3.3 0-6 1.7-6 3.8V20h12v-2.2c0-2.1-2.7-3.8-6-3.8z"/>
+        </svg>
+        <i id="lb-req-dot" class="lb-notif-dot"></i>
+      </button>
+      <button id="mailbtn" class="lb-top-icon-btn" data-modal="mail" type="button" title="Mail" aria-label="Mail">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 7.4L4.8 7h14.4L12 12.4zM4 8.7V17h16V8.7l-7.4 5.5a1 1 0 0 1-1.2 0L4 8.7z"/>
+        </svg>
+        <i id="lb-mail-dot" class="lb-notif-dot"></i>
+      </button>
+      <button id="settingsbtn" class="lb-top-icon-btn" data-modal="settings" type="button" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M19.4 13a7.9 7.9 0 0 0 .1-1 7.9 7.9 0 0 0-.1-1l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.9 7.9 0 0 0-.1 1c0 .3 0 .7.1 1l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5a.5.5 0 0 0 .6.2l2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6a.5.5 0 0 0 .5.4h4a.5.5 0 0 0 .5-.4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1a.5.5 0 0 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Left Side Vertical Rail -->
+  <nav id="lb-left-nav" class="lb-left-rail" aria-label="Lobby Features">
+    <button class="lb-rail-btn" data-modal="store" type="button" title="Store">
+      <span class="lb-rail-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path fill="currentColor" d="M6 6h15l-1.7 7.5a2 2 0 0 1-2 1.5H8.5L7.1 4H3V2h5.7l.6 4z"/>
+          <circle cx="9.5" cy="19.5" r="1.8" fill="#fff"/>
+          <circle cx="17.5" cy="19.5" r="1.8" fill="#fff"/>
+        </svg>
+      </span>
+      <span>Store</span>
+    </button>
+
+    <button class="lb-rail-btn" data-modal="royale" type="button" title="Luck Royale">
+      <span class="lb-rail-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path fill="currentColor" d="M12 2l2.5 5.4 5.9.9-4.2 4.2 1 5.9L12 15.6l-5.2 2.8 1-5.9-4.2-4.2 5.9-.9L12 2z"/>
+          <circle cx="12" cy="11" r="2.2" fill="#fff"/>
+        </svg>
+      </span>
+      <span>Royale</span>
+    </button>
+
+    <button class="lb-rail-btn" data-modal="pass" type="button" title="Elite Pass">
+      <span class="lb-rail-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path fill="currentColor" d="M4 5h16a1 1 0 0 1 1 1v3.5a2.5 2.5 0 0 0 0 5V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3.5a2.5 2.5 0 0 0 0-5V6a1 1 0 0 1 1-1z"/>
+          <path fill="#141822" d="M10.2 9h3.4l.8 2.2-1.8 1.5.7 2.3H11l.7-2.3-1.8-1.5.3-2.2z"/>
+        </svg>
+      </span>
+      <span>Pass</span>
+    </button>
+
+    <button class="lb-rail-btn" data-modal="redeem" type="button" title="Daily Redeem">
+      <span class="lb-rail-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path fill="currentColor" d="M20 7h-2.2A3 3 0 0 0 12 4.6 3 3 0 0 0 6.2 7H4a1 1 0 0 0-1 1v3h18V8a1 1 0 0 0-1-1zM4 13v7a1 1 0 0 0 1 1h6v-8H4zm9 0v8h6a1 1 0 0 0 1-1v-7h-7z"/>
+        </svg>
+      </span>
+      <span>Redeem</span>
+    </button>
+
+    <button class="lb-rail-btn" data-modal="event" type="button" title="Events">
+      <span class="lb-rail-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9.5h14V20z"/>
+          <path fill="#fff" d="M12 11l1.4 2.7 3 .4-2.2 2.1.5 3-2.7-1.4-2.7 1.4.5-3-2.2-2.1 3-.4z"/>
+        </svg>
+      </span>
+      <span>Event</span>
+    </button>
+  </nav>
+
+  <!-- Right Side: Free Fire Sliding Friend Rail (Collapsed = Avatar + '+' only, Expanded = Slides out full names) -->
+  <aside id="lb-friend-rail" class="lb-friend-rail collapsed" aria-label="Friends List">
+    <button id="lb-friend-toggle" class="lb-friend-slide-tab" type="button" title="Slide Friends List" aria-expanded="false">
+      <span id="lb-friend-toggle-arrow">‹</span>
+    </button>
+    <div id="lb-friend-list" class="lb-friend-list"></div>
+  </aside>
+
+  <!-- Center Stage: Drag-rotate 3D Character -->
+  <div id="lb-center-drag" class="lb-center-stage" aria-label="3D Character Preview"></div>
+  <div id="lb-char-plate" class="lb-char-plate hidden">
+    <div class="lb-plate-top">
+      <span id="lb-plate-rank" class="lb-plate-rank">BD · GRANDMASTER</span>
+    </div>
+    <div class="lb-plate-main">
+      <span class="lb-plate-flag">⚑</span>
+      <strong id="lb-plate-name">SAKIB_PRO</strong>
+      <button id="lb-emote-btn" class="lb-plate-mini" type="button" title="Play Emote (B)" aria-label="Play Emote">✦</button>
+      <button id="lb-mic-btn" class="lb-plate-mini" type="button" title="Toggle Mic" aria-label="Toggle Mic">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg>
+      </button>
+      <button id="lb-spk-btn" class="lb-plate-mini active" type="button" title="Toggle Audio" aria-label="Toggle Audio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom-Left: World Chat Strip + Dress / Weapons / Character Dock -->
+  <div class="lb-bottom-left">
+    <button id="worldchatbtn" class="lb-world-strip" type="button" title="Open World & Team Chat Drawer">
+      <svg class="lb-world-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 3v-3H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>
+      </svg>
+      <span id="lb-world-preview" class="lb-world-text">[World] KAMRUL_OP: Team Invite · CS-Ranked Bermuda!</span>
+    </button>
+
+    <nav class="lb-bottom-dock" aria-label="Loadout Dock">
+      <div class="lb-dock-brand" aria-hidden="true">E</div>
+      <button class="lb-dock-btn" data-modal="dress" type="button" title="Vault & Dress Up">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M16 4l4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3a4 4 0 0 0 8 0z"/>
+        </svg>
+        <span>Dress</span>
+      </button>
+      <i class="lb-dock-sep" aria-hidden="true"></i>
+      <button class="lb-dock-btn" data-modal="arsenal" type="button" title="Weapons">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M2 10h13l2-2h5v3h-4l-2 2h-3l1 5h-3l-1-5H7l-1 3H3l1-3H2z"/>
+        </svg>
+        <span>Weapons</span>
+      </button>
+      <i class="lb-dock-sep" aria-hidden="true"></i>
+      <button class="lb-dock-btn" data-modal="character" type="button" title="Character">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M12 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-4 0-7 2-7 4.5V20h14v-2.5c0-2.5-3-4.5-7-4.5z"/>
+        </svg>
+        <span>Character</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Bottom-Right: Map Select + Solo/Duo/Squad directly above START -->
+  <div class="lb-bottom-right">
+    <div class="lb-mode-row">
+      <button id="mapselectbtn" class="lb-map-trigger" type="button" aria-haspopup="dialog" aria-expanded="false">
+        <img id="map-thumb" src="./assets/aistudio/free-fire-battlegrounds-20497-1_6efbe62e.jpg" alt="Selected Map" referrerPolicy="no-referrer">
+        <div class="lb-map-meta">
+          <strong id="modeheadline">CS-RANKED</strong>
+          <span id="glbstatus">Clock Tower 3D</span>
+        </div>
+        <svg class="lb-chev" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 14l5-5 5 5z"/></svg>
+      </button>
+
+      <div class="lb-team-wrap">
+        <button id="teammodebtn" class="lb-team-btn" type="button" aria-haspopup="menu" aria-expanded="false" title="Switch Solo / Duo / Squad">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M16 11c1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3 1.3 3 3 3zm-8 0c1.7 0 3-1.3 3-3S9.7 5 8 5 5 6.3 5 8s1.3 3 3 3zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/>
+          </svg>
+          <span id="lb-team-mode-label">SOLO</span>
+        </button>
+        <div id="lb-team-popover" class="lb-team-popover hidden" role="menu">
+          <button class="lb-team-opt active" data-team="solo" type="button" role="menuitem">SOLO (1)</button>
+          <button class="lb-team-opt" data-team="duo" type="button" role="menuitem">DUO (2)</button>
+          <button class="lb-team-opt" data-team="squad" type="button" role="menuitem">SQUAD (4)</button>
+        </div>
+      </div>
+      <button id="trainingbtn" class="lb-train-btn" type="button" title="Enter Training Ground (2 Practice Bots + Unlimited Gloo)">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm0-13a5 5 0 1 0 5 5 5 5 0 0 0-5-5zm0 8a3 3 0 1 1 3-3 3 3 0 0 1-3 3z"/>
+        </svg>
+        <span>TRAIN</span>
+      </button>
+    </div>
+
+    <button id="startbtn" class="lb-start-btn" type="button" data-start="true">
+      <span class="lb-start-sheen" aria-hidden="true"></span>
+      <span>START</span>
+    </button>
+  </div>
+
+  <!-- Left Slide-Over Chat Drawer -->
+  <div id="chat-drawer-backdrop" class="chat-drawer-backdrop hidden"></div>
+  <aside id="chat-drawer" class="chat-drawer" aria-label="World and Team Chat Drawer" aria-hidden="true">
+    <div class="chat-drawer-head">
+      <div class="chat-tabs">
+        <button class="chat-tab active" data-channel="World" type="button">WORLD</button>
+        <button class="chat-tab" data-channel="Team" type="button">TEAM</button>
+        <button class="chat-tab" data-channel="Guild" type="button">GUILD</button>
+      </div>
+      <button id="chat-drawer-close" class="ff-x-btn" type="button" aria-label="Close Chat">✕</button>
+    </div>
+    <div class="chat-quick-bar">
+      <span class="chat-channel-hint">Squad Comms</span>
+      <button id="chat-invite-btn" class="btn-sm ghost" type="button">Send Team Invite</button>
+    </div>
+    <div id="chat-log" class="chat-log"></div>
+    <form id="chat-form" class="chat-form">
+      <input id="chat-input" type="text" maxlength="80" placeholder="Type message..." aria-label="Chat message">
+      <button class="btn-sm" type="submit">SEND</button>
+    </form>
+  </aside>
+
+  <!-- Full-Screen Sub-Pages Backdrop (3D Stage sits cleanly behind transparent pages!) -->
+  <div id="lobby-modal-backdrop" class="lb-modal-backdrop hidden">
+    <section id="lobby-modal" class="lb-modal screen-full" role="dialog" aria-modal="true" aria-labelledby="lb-modal-title">
+      <header class="lb-modal-head">
+        <div class="lb-modal-left-meta">
+          <button id="lb-modal-back" class="ff-back-btn" type="button" aria-label="Back to Lobby">←</button>
+          <div class="ff-mini-prof">
+            <img id="modal-prof-img" src="./assets/ui/char_kelly.jpg" alt="Avatar" referrerPolicy="no-referrer">
+            <span id="modal-prof-name">SAKIB_PRO</span>
+          </div>
+          <div id="lb-currency" class="lb-currency">
+            <span class="ff-cur-chip"><i class="lb-curr-icon gold">F</i><b id="lb-gold" class="tabular">13,460</b></span>
+            <span class="ff-cur-chip"><i class="ff-dia-ico">◆</i><b id="lb-dia" class="tabular">250</b></span>
+            <span class="ff-cur-chip"><i class="ff-tkt-ico">🎟</i><b id="lb-tickets" class="tabular">3</b></span>
+          </div>
+        </div>
+        <div class="lb-modal-head-right">
+          <h2 id="lb-modal-title">PROFILE</h2>
+          <button id="lb-modal-close" class="ff-x-btn" type="button" aria-label="Close">✕</button>
+        </div>
+      </header>
+
+      <!-- 1. PROFILE PAGE (Full Screen: 3D Character left-center, clean Free Fire Card on right, ZERO left clutter) -->
+      <div id="pane-profile" class="lb-pane ff-profile-screen hidden">
+        <div id="prof-3d-stage" class="ff-stage-hit" aria-label="3D Character Showcase">
+          <span class="ff-stage-hint">Drag to Rotate</span>
+        </div>
+
+        <aside class="ff-prof-card" aria-label="Player Profile Card">
+          <!-- Banner Header Box -->
+          <div class="ff-banner-card">
+            <div class="ff-banner-top">
+              <div class="ff-banner-ava-wrap">
+                <img id="prof-hero-img" src="./assets/ui/char_kelly.jpg" alt="Profile Avatar" referrerPolicy="no-referrer">
+              </div>
+              <div class="ff-banner-info">
+                <div class="ff-banner-name-row">
+                  <strong id="prof-hero-name">SAKIB_PRO</strong>
+                  <button id="prof-edit-toggle" class="ff-icon-edit" type="button" title="Edit Name" aria-label="Edit Name">✎</button>
+                </div>
+                <span id="prof-lang-text" class="ff-banner-lang">English</span>
+                <div class="ff-banner-meta-row">
+                  <span id="prof-guild-val" class="ff-banner-guild">BRO_WORLD!!</span>
+                  <button id="prof-like-btn" class="ff-like-btn" type="button">👍 <span id="prof-likes-val" class="tabular">24,040</span></button>
+                </div>
+              </div>
+            </div>
+            <div class="ff-banner-foot">
+              <strong id="prof-lvl-val" class="tabular">Lv.63</strong>
+              <span id="prof-hero-uid" class="tabular">UID: 2409815722</span>
+            </div>
+          </div>
+
+          <!-- Inline Edit Name (only visible when pencil clicked) -->
+          <div id="prof-edit-row" class="profile-edit-row hidden">
+            <input id="prof-name-input" type="text" maxlength="16" value="SAKIB_PRO" aria-label="Callsign">
+            <button id="prof-save-btn" class="btn-sm" type="button">SAVE</button>
+          </div>
+
+          <!-- BR-RANKED / CS-RANKED Tabs -->
+          <div class="ff-rank-tabs" role="tablist">
+            <button id="prof-tab-br" class="ff-rank-tab active" data-ranktab="br" type="button" role="tab" aria-selected="true">BR-RANKED</button>
+            <button id="prof-tab-cs" class="ff-rank-tab" data-ranktab="cs" type="button" role="tab" aria-selected="false">CS-RANKED</button>
+          </div>
+
+          <div class="ff-rank-summary">
+            <div class="ff-rank-col">
+              <span id="prof-season-label">SEASON 29</span>
+              <strong id="prof-rank-points" class="tabular">4,280</strong>
+            </div>
+            <div class="ff-rank-emblem">✦</div>
+            <div class="ff-rank-col">
+              <span>TIER</span>
+              <strong id="prof-rank-tier">GRANDMASTER</strong>
+            </div>
+          </div>
+
+          <!-- Compact Stats Strip -->
+          <div class="profile-stats-grid">
+            <div class="pstat"><span>MATCHES</span><b id="pstat-matches" class="tabular">418</b></div>
+            <div class="pstat"><span>BOOYAHS</span><b id="pstat-wins" class="tabular">136</b></div>
+            <div class="pstat"><span>KILLS</span><b id="pstat-kills" class="tabular">1,892</b></div>
+            <div class="pstat"><span>HS %</span><b id="pstat-hs" class="tabular">58.4%</b></div>
+          </div>
+
+          <!-- Battle Style & Social Style -->
+          <div class="ff-style-block">
+            <span class="ff-style-label">BATTLE STYLE</span>
+            <div class="ff-style-row">
+              <span class="ff-style-tag warm">PEACEMAKER</span>
+              <span class="ff-style-tag gold">CHAINKILLER</span>
+            </div>
+          </div>
+
+          <div class="ff-style-block">
+            <span class="ff-style-label">SOCIAL STYLE</span>
+            <div class="ff-style-row">
+              <span class="ff-style-tag cool">PLAY TO WIN</span>
+              <span class="ff-style-tag violet">SILENT KILLER</span>
+            </div>
+          </div>
+
+          <div class="ff-prof-bio" id="prof-bio-text">BELIEVE IN KARMA</div>
+        </aside>
+      </div>
+
+      <!-- 2. SETTINGS PAGE (Full Screen, Clean, Real Important Settings Only) -->
+      <div id="pane-settings" class="lb-pane ff-settings-screen hidden">
+        <aside class="ff-set-sidebar">
+          <div class="ff-set-nav">
+            <button class="ff-set-nav-btn active" data-setcat="sensitivity" type="button">SENSITIVITY</button>
+            <button class="ff-set-nav-btn" data-setcat="controls" type="button">CONTROLS</button>
+            <button class="ff-set-nav-btn" data-setcat="display" type="button">DISPLAY</button>
+            <button class="ff-set-nav-btn" data-setcat="audio" type="button">AUDIO</button>
+          </div>
+          <div class="ff-set-sidebar-foot">
+            <span>BD SERVER</span>
+            <button id="set-reset-all" class="ff-set-logout" type="button" title="Reset All Settings">↺</button>
+          </div>
+        </aside>
+
+        <div class="ff-set-main">
+          <!-- Sensitivity -->
+          <div id="set-view-sensitivity" class="ff-set-panel">
+            <div class="ff-sens-top">
+              <div class="ff-sens-title"><i></i><strong>SENSITIVITY</strong></div>
+              <div class="ff-sens-tools">
+                <select id="set-preset" class="ff-preset-select" aria-label="Sensitivity Preset">
+                  <option value="default">DEFAULT</option>
+                  <option value="onetap">ONE-TAP HEADSHOT</option>
+                  <option value="balanced">PRO BALANCED</option>
+                </select>
+                <button id="set-reset-btn" class="ff-reset-circle" type="button" title="Reset Sensitivity">↺</button>
+              </div>
+            </div>
+
+            <div class="ff-sens-rows">
+              <div class="ff-sens-row">
+                <span>General</span>
+                <b id="set-sens-val" class="tabular">100</b>
+                <button class="ff-step-btn" data-step="-5" data-target="set-sens" type="button" aria-label="Decrease General">-</button>
+                <input id="set-sens" class="ff-slider" type="range" min="40" max="200" step="5" value="100">
+                <button class="ff-step-btn" data-step="5" data-target="set-sens" type="button" aria-label="Increase General">+</button>
+              </div>
+              <div class="ff-sens-row">
+                <span>Red Dot</span>
+                <b id="set-reddot-val" class="tabular">150</b>
+                <button class="ff-step-btn" data-step="-5" data-target="set-reddot" type="button" aria-label="Decrease Red Dot">-</button>
+                <input id="set-reddot" class="ff-slider" type="range" min="40" max="200" step="5" value="150">
+                <button class="ff-step-btn" data-step="5" data-target="set-reddot" type="button" aria-label="Increase Red Dot">+</button>
+              </div>
+              <div class="ff-sens-row">
+                <span>2x Scope</span>
+                <b id="set-scope-sens-val" class="tabular">100</b>
+                <button class="ff-step-btn" data-step="-5" data-target="set-scope-sens" type="button" aria-label="Decrease 2x Scope">-</button>
+                <input id="set-scope-sens" class="ff-slider" type="range" min="40" max="200" step="5" value="100">
+                <button class="ff-step-btn" data-step="5" data-target="set-scope-sens" type="button" aria-label="Increase 2x Scope">+</button>
+              </div>
+              <div class="ff-sens-row">
+                <span>4x Scope</span>
+                <b id="set-4x-val" class="tabular">185</b>
+                <button class="ff-step-btn" data-step="-5" data-target="set-4x" type="button" aria-label="Decrease 4x Scope">-</button>
+                <input id="set-4x" class="ff-slider" type="range" min="40" max="200" step="5" value="185">
+                <button class="ff-step-btn" data-step="5" data-target="set-4x" type="button" aria-label="Increase 4x Scope">+</button>
+              </div>
+              <div class="ff-sens-row">
+                <span>Sniper Scope</span>
+                <b id="set-sniper-val" class="tabular">160</b>
+                <button class="ff-step-btn" data-step="-5" data-target="set-sniper" type="button" aria-label="Decrease Sniper Scope">-</button>
+                <input id="set-sniper" class="ff-slider" type="range" min="40" max="200" step="5" value="160">
+                <button class="ff-step-btn" data-step="5" data-target="set-sniper" type="button" aria-label="Increase Sniper Scope">+</button>
+              </div>
+              <div class="ff-sens-row">
+                <span>Free Look</span>
+                <b id="set-freecam-val" class="tabular">140</b>
+                <button class="ff-step-btn" data-step="-5" data-target="set-freecam" type="button" aria-label="Decrease Free Look">-</button>
+                <input id="set-freecam" class="ff-slider" type="range" min="40" max="200" step="5" value="140">
+                <button class="ff-step-btn" data-step="5" data-target="set-freecam" type="button" aria-label="Increase Free Look">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controls -->
+          <div id="set-view-controls" class="ff-set-panel hidden">
+            <div class="ff-sens-top">
+              <div class="ff-sens-title"><i></i><strong>CONTROLS</strong></div>
+            </div>
+            <div class="ff-sens-rows">
+              <label class="ff-other-row">
+                <span>Aim Precision (Head-Drag Assist)</span>
+                <input id="set-aimlock" type="checkbox" checked>
+              </label>
+              <label class="ff-other-row">
+                <span>Left Fire Button</span>
+                <input id="set-leftfire" type="checkbox" checked>
+              </label>
+              <label class="ff-other-row">
+                <span>Quick Weapon Switch</span>
+                <input id="set-quickswitch" type="checkbox" checked>
+              </label>
+              <div class="ff-other-row">
+                <span>Custom HUD Layout</span>
+                <button id="set-open-hud-btn" class="btn-sm" type="button">CUSTOM HUD</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Display -->
+          <div id="set-view-display" class="ff-set-panel hidden">
+            <div class="ff-sens-top">
+              <div class="ff-sens-title"><i></i><strong>DISPLAY &amp; FPS</strong></div>
+            </div>
+            <div class="ff-sens-rows">
+              <div class="ff-other-row">
+                <span>Graphics Quality</span>
+                <div class="ff-seg-group" role="group" aria-label="Graphics Quality">
+                  <button class="ff-seg-btn" data-gfx="smooth" type="button">SMOOTH</button>
+                  <button class="ff-seg-btn active" data-gfx="standard" type="button">STANDARD</button>
+                  <button class="ff-seg-btn" data-gfx="ultra" type="button">ULTRA</button>
+                </div>
+              </div>
+              <div class="ff-other-row">
+                <span>High FPS</span>
+                <div class="ff-seg-group" role="group" aria-label="Frame Rate">
+                  <button class="ff-seg-btn" data-fps="normal" type="button">NORMAL</button>
+                  <button class="ff-seg-btn active" data-fps="high" type="button">HIGH</button>
+                </div>
+              </div>
+              <label class="ff-other-row">
+                <span>Damage Numbers</span>
+                <input id="set-dmgnums" type="checkbox" checked>
+              </label>
+            </div>
+          </div>
+
+          <!-- Audio -->
+          <div id="set-view-audio" class="ff-set-panel hidden">
+            <div class="ff-sens-top">
+              <div class="ff-sens-title"><i></i><strong>AUDIO</strong></div>
+            </div>
+            <div class="ff-sens-rows">
+              <div class="ff-sens-row">
+                <span>Master Volume</span>
+                <b id="set-vol-val" class="tabular">70%</b>
+                <button class="ff-step-btn" data-step="-0.1" data-target="set-vol" type="button" aria-label="Decrease Volume">-</button>
+                <input id="set-vol" class="ff-slider" type="range" min="0" max="1" step="0.05" value="0.7">
+                <button class="ff-step-btn" data-step="0.1" data-target="set-vol" type="button" aria-label="Increase Volume">+</button>
+              </div>
+              <label class="ff-other-row">
+                <span>Sound Effects</span>
+                <input id="set-sfx" type="checkbox" checked>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. STORE PAGE (Full Screen: Left Item Preview Boxes -> Right 3D Model + Bottom Buy Button) -->
+      <div id="pane-store" class="lb-pane ff-split-3d hidden">
+        <div class="ff-split-left">
+          <div class="ff-cat-tabs" role="tablist">
+            <button class="ff-cat-tab active" data-storecat="all" type="button">ALL</button>
+            <button class="ff-cat-tab" data-storecat="outfits" type="button">OUTFITS</button>
+            <button class="ff-cat-tab" data-storecat="weapons" type="button">WEAPONS</button>
+            <button class="ff-cat-tab" data-storecat="vouchers" type="button">VOUCHERS</button>
+          </div>
+          <div id="store-grid" class="ff-store-grid"></div>
+        </div>
+
+        <div class="ff-split-right">
+          <div id="store-3d-stage" class="ff-stage-hit" aria-label="Store 3D Preview">
+            <span class="ff-stage-hint">Drag to Rotate 3D Model</span>
+          </div>
+          <div class="ff-preview-footer">
+            <div class="ff-preview-meta">
+              <strong id="store-sel-name">Red Criminal</strong>
+              <span id="store-sel-desc">Mythic Crimson Suit</span>
+              <p id="store-msg" class="lb-inline-msg"></p>
+            </div>
+            <button id="store-buy-btn" class="ff-buy-cta" type="button">BUY · 180 ◆</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. LUCK ROYALE PAGE (Full Screen: Left Spin Wheel & Prize Assets -> Right 3D Model + Spin Actions) -->
+      <div id="pane-royale" class="lb-pane ff-split-3d hidden">
+        <div class="ff-split-left">
+          <div class="ff-cat-tabs" role="tablist">
+            <button class="ff-cat-tab active" data-royaletype="diamond" type="button">DIAMOND</button>
+            <button class="ff-cat-tab" data-royaletype="gold" type="button">GOLD</button>
+            <button class="ff-cat-tab" data-royaletype="weapon" type="button">WEAPON</button>
+          </div>
+
+          <div class="royale-wheel-card">
+            <div class="royale-wheel-wrap">
+              <div class="royale-pointer">▼</div>
+              <div id="royale-wheel" class="royale-wheel"></div>
+              <div class="royale-hub">★</div>
+            </div>
+            <div id="royale-result" class="royale-result">Tap Spin to Win Grand Prize</div>
+          </div>
+
+          <div id="royale-prize-grid" class="ff-royale-prizes"></div>
+        </div>
+
+        <div class="ff-split-right">
+          <div id="royale-3d-stage" class="ff-stage-hit" aria-label="Royale 3D Prize Preview">
+            <span class="ff-stage-hint">Drag to Rotate 3D Prize</span>
+          </div>
+          <div class="ff-preview-footer">
+            <div class="ff-preview-meta">
+              <strong id="royale-sel-name">Red Criminal</strong>
+              <span id="royale-sel-desc">DIAMOND ROYALE · GRAND PRIZE</span>
+            </div>
+            <div class="ff-royale-btns">
+              <button id="royale-ticket-btn" class="btn-sm ghost" type="button">TICKET ×1</button>
+              <button id="royale-spin1-btn" class="ff-buy-cta" type="button">1 SPIN · 40 ◆</button>
+              <button id="royale-spin5-btn" class="ff-buy-cta alt" type="button">5 SPINS · 180 ◆</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. CHARACTER PAGE (Full Screen: Left Character Selector -> Center/Right 3D Preview + Equip & Level Up) -->
+      <div id="pane-character" class="lb-pane ff-char-screen hidden">
+        <div class="ff-char-left">
+          <div id="char-grid" class="ff-char-grid"></div>
+        </div>
+
+        <div id="char-3d-stage" class="ff-char-center ff-stage-hit" aria-label="Character 3D Preview">
+          <span class="ff-stage-hint">Drag to Rotate · Tap Emote</span>
+          <div class="ff-char-center-foot">
+            <button id="char-fav-btn" class="ff-star-btn" type="button" title="Toggle Favorite" aria-label="Toggle Favorite">★</button>
+          </div>
+        </div>
+
+        <aside class="ff-char-right">
+          <div class="ff-skill-card">
+            <div class="ff-skill-crest-wrap">
+              <div class="ff-skill-hex">⚡</div>
+              <span id="char-skill-lvl" class="tabular">Lv.4</span>
+              <strong id="char-skill-name">DASH</strong>
+              <em id="char-skill-type">PASSIVE</em>
+            </div>
+            <p id="char-skill-desc" class="ff-skill-desc">Sprinting speed increases by 6%.</p>
+            <p id="char-skill-awaken" class="ff-skill-awaken">Awakening: Sprint for 4s to activate.</p>
+            <p id="char-msg" class="lb-inline-msg"></p>
+            <div class="ff-char-actions">
+              <button id="char-equip-btn" class="ff-buy-cta" type="button">EQUIPPED</button>
+              <button id="char-levelup-btn" class="ff-levelup-btn" type="button">↑ LEVEL UP</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- 6. DRESS / VAULT (Full Screen Split with 3D Preview) -->
+      <div id="pane-dress" class="lb-pane ff-split-3d hidden">
+        <div class="ff-split-left">
+          <div id="skin-grid" class="ff-store-grid"></div>
+        </div>
+        <div class="ff-split-right">
+          <div id="dress-3d-stage" class="ff-stage-hit" aria-label="Outfit 3D Preview">
+            <span class="ff-stage-hint">Drag to Rotate Outfit</span>
+          </div>
+          <div class="ff-preview-footer">
+            <div class="ff-preview-meta">
+              <strong id="dress-sel-name">Cyber Cyan</strong>
+              <span id="dress-sel-desc">Equipped</span>
+            </div>
+            <button id="dress-equip-btn" class="ff-buy-cta" type="button">EQUIPPED</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. WEAPONS / ARSENAL (Full Screen Split with 3D Weapon Model) -->
+      <div id="pane-arsenal" class="lb-pane ff-split-3d hidden">
+        <div class="ff-split-left">
+          <div id="shop-grid" class="ff-store-grid"></div>
+        </div>
+        <div class="ff-split-right">
+          <div id="arsenal-3d-stage" class="ff-stage-hit" aria-label="Weapon 3D Preview">
+            <span class="ff-stage-hint">Drag to Inspect Weapon</span>
+          </div>
+          <div class="ff-preview-footer">
+            <div class="ff-preview-meta">
+              <strong id="arsenal-sel-name">XM8 Level Max</strong>
+              <span id="arsenal-sel-desc">Scope 2X</span>
+            </div>
+            <button id="arsenal-equip-btn" class="ff-buy-cta" type="button">EQUIPPED</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Elite Pass -->
+      <div id="pane-pass" class="lb-pane ff-clean-pad hidden">
+        <div class="pass-summary">
+          <div>
+            <strong id="pass-level-label">Booyah Pass Lv.16</strong>
+            <span id="pass-badge-label">5Y Veteran Emblem</span>
+          </div>
+          <button id="pass-upgrade-btn" class="btn-sm" type="button">Unlock Premium (120 Dia)</button>
+        </div>
+        <div id="pass-tier-list" class="lb-list-stack"></div>
+        <p id="pass-msg" class="lb-inline-msg"></p>
+      </div>
+
+      <!-- Daily Redeem -->
+      <div id="pane-redeem" class="lb-pane ff-clean-pad hidden">
+        <div class="redeem-code-box">
+          <input id="redeem-code-input" type="text" maxlength="20" placeholder="Enter code (BOOYAH, FF2026, ENNVOER)" aria-label="Redeem Code">
+          <button id="redeem-code-btn" class="btn-sm" type="button">Redeem</button>
+        </div>
+        <p id="redeem-msg" class="lb-inline-msg"></p>
+        <div id="daily-grid" class="daily-grid"></div>
+      </div>
+
+      <!-- Event / Daily Rewards -->
+      <div id="pane-event" class="lb-pane ff-clean-pad hidden">
+        <div class="event-hero">
+          <img src="./assets/aistudio/maxresdefault_bc8d1121.jpg" alt="Combat Event" referrerPolicy="no-referrer">
+          <div class="event-overlay">
+            <strong>ENNVO ER Booyah Drop</strong>
+            <button id="claim-event-btn" class="btn" type="button">Claim Daily Supply</button>
+          </div>
+        </div>
+        <div class="event-grid">
+          <div class="event-tile">
+            <img src="./assets/aistudio/images__2__67e00210.jpg" alt="Gloo Mastery" referrerPolicy="no-referrer">
+            <span>Gloo Wall Cover</span>
+          </div>
+          <div class="event-tile">
+            <img src="./assets/aistudio/Free_Fire_Battle_Royale_Gun_Guide_EN_4_fb8eb72e.jpg" alt="Weapon Mastery" referrerPolicy="no-referrer">
+            <span>Weapon Calibration</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Guild -->
+      <div id="pane-guild" class="lb-pane ff-clean-pad hidden">
+        <div class="pass-summary">
+          <div>
+            <strong id="guild-title-label">BRO_WORLD!! · Lv.5</strong>
+            <span id="guild-glory-label" class="tabular">Guild Glory: 48,200</span>
+          </div>
+          <button id="guild-checkin-btn" class="btn-sm" type="button">Check-In (+200 Gold)</button>
+        </div>
+        <div id="guild-member-list" class="lb-list-stack"></div>
+      </div>
+
+      <!-- Add Friend & Requests -->
+      <div id="pane-addfriend" class="lb-pane ff-clean-pad hidden">
+        <form id="add-friend-form" class="redeem-code-box">
+          <input id="add-friend-input" type="text" maxlength="14" placeholder="Enter Player Name..." aria-label="Player name to add">
+          <button class="btn-sm" type="submit">Add Friend</button>
+        </form>
+        <p id="add-friend-msg" class="lb-inline-msg"></p>
+        <div id="friend-req-list" class="lb-list-stack"></div>
+      </div>
+
+      <!-- Mail -->
+      <div id="pane-mail" class="lb-pane ff-clean-pad hidden">
+        <div id="mail-list" class="lb-list-stack"></div>
+      </div>
+
+      <!-- Map Select -->
+      <div id="pane-map" class="lb-pane ff-clean-pad hidden">
+        <div class="map-mode-bar">
+          <button class="mode-pill active" data-mode="csrank" type="button">CS-RANKED (4v4)</button>
+          <button class="mode-pill" data-mode="nobuild" type="button">Classic BR</button>
+          <button class="mode-pill" data-mode="build" type="button">Build Mode</button>
+          <button class="mode-pill" data-mode="training" type="button">Training Ground</button>
+        </div>
+        <div class="lb-map-grid">
+          <button class="lb-map-card-opt active" data-map="clocktower" type="button">
+            <img src="./assets/aistudio/free-fire-battlegrounds-20497-1_6efbe62e.jpg" alt="Clock Tower 3D" referrerPolicy="no-referrer">
+            <strong>Clock Tower 3D</strong>
+            <span>Real 3D · Enterable Rooms</span>
+          </button>
+          <button class="lb-map-card-opt" data-map="peak" type="button">
+            <img src="./assets/aistudio/maxresdefault_bc8d1121.jpg" alt="Alpine Peak 3D" referrerPolicy="no-referrer">
+            <strong>Alpine Peak 3D</strong>
+            <span>Manor, Towers &amp; Pines</span>
+          </button>
+          <button class="lb-map-card-opt" data-map="compound" type="button">
+            <img src="./assets/aistudio/free-fire-battlegrounds-20497-1_6efbe62e.jpg" alt="Bermuda" referrerPolicy="no-referrer">
+            <strong>Bermuda</strong>
+            <span>Houses &amp; Plaza</span>
+          </button>
+          <button class="lb-map-card-opt" data-map="military" type="button">
+            <img src="./assets/aistudio/unnamed_e582664b.webp" alt="Military Base" referrerPolicy="no-referrer">
+            <strong>Military Base</strong>
+            <span>Hangars &amp; Runway</span>
+          </button>
+          <button class="lb-map-card-opt" data-map="sample-glb" id="glbsamplebtn" type="button">
+            <img src="./assets/aistudio/images__2__67e00210.jpg" alt="GLB Complex" referrerPolicy="no-referrer">
+            <strong>3D .GLB Complex</strong>
+            <span>Generated .GLB Map</span>
+          </button>
+        </div>
+        <div class="lb-glb-row">
+          <input id="glbfile" type="file" accept=".glb,.gltf" class="hidden" aria-label="Import .GLB or .GLTF">
+          <button id="glbimportbtn" class="lb-upload-btn" type="button">Import .GLB / .GLTF File</button>
+          <button id="glbclearbtn" class="lb-mini-chip hidden" type="button">Reset</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Pause Overlay -->
+<div id="pause" class="overlay hidden">
+  <div class="panel small">
+    <h2>PAUSED</h2>
+    <button id="resume" class="btn" type="button">Resume</button>
+    <button id="customhudbtn" class="btn ghost" type="button">Customize HUD</button>
+    <button id="quit" class="btn ghost" type="button">Back to Lobby</button>
+  </div>
+</div>
+
+<!-- Match End Overlay -->
+<div id="end" class="overlay hidden">
+  <div class="panel small">
+    <h2 id="endtitle">BOOYAH</h2>
+    <p id="endsub"></p>
+    <button id="again" class="btn" type="button" data-start="true">Play Again</button>
+    <button id="tomenu" class="btn ghost" type="button">Lobby</button>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
